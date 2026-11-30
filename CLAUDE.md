@@ -1,0 +1,89 @@
+# Holo 백엔드 (holo-backend)
+
+1인 가구 동네 커뮤니티 **Holo(홀로)**의 API 서버.
+프론트는 `../holo-community` (React + Vite)이며, `/api/*` 요청을 Vite 프록시로 이 서버(9045)에 보낸다.
+
+- Spring Boot 3.5 / Java 17 / Spring Data JPA / PostgreSQL / Lombok
+- 실행: `./gradlew bootRun` (포트 9045)
+- DB 비밀번호는 `src/main/resources/application-local.properties`에 둔다 (git 제외)
+- DB 구조 설계 문서: `../holo-community/docs/db-schema.md`
+
+## 작업 원칙
+
+- 프로젝트를 바꾸는 작업은 **시작 전에 계획을 설명하고 확인을 받는다.**
+- 구조 정리(이동·이름 변경)와 기능 변경은 **한 커밋에 섞지 않는다.**
+- 주석은 한국어로, "왜 이렇게 했는지"가 보이게 쓴다.
+
+## 패키지 구조 — 기능(도메인)별로 묶는다
+
+```
+com.holo.backend
+ ├ HoloBackendApplication.java
+ ├ domain/                    ← 기능별 폴더. 한 기능의 코드는 한 폴더에 모은다
+ │  ├ post/
+ │  │  ├ PostController.java  (HTTP 요청 받기)
+ │  │  ├ PostService.java     (업무 로직)
+ │  │  ├ PostRepository.java  (DB 접근)
+ │  │  ├ Post.java            (Entity)
+ │  │  └ dto/                 (요청·응답 클래스)
+ │  ├ participation/          PostParticipant, PostParticipantRepository
+ │  └ user/                   User, UserRepository
+ └ global/                    ← 여러 기능이 같이 쓰는 것
+    ├ exception/              ErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler
+    ├ config/                 (설정: CORS, Security 등 — 필요할 때 추가)
+    └ common/                 (공통 클래스 — 필요할 때 추가)
+```
+
+새 기능(예: 댓글)은 `domain/comment/` 폴더를 만들고 같은 모양으로 채운다.
+
+## 계층별 역할
+
+| 계층 | 하는 일 | 하지 않는 일 |
+|---|---|---|
+| Controller | 요청을 받아 Service를 부르고 결과를 그대로 반환 | 업무 로직, Repository 직접 호출, try-catch |
+| Service | 업무 로직, 트랜잭션, 규칙 검사, DTO 변환 | HTTP 관련 처리 |
+| Repository | DB 조회·저장 | 업무 로직 |
+
+- Service 클래스에는 `@Transactional(readOnly = true)`를 붙이고, 저장·수정 메서드에만 `@Transactional`을 따로 붙인다.
+- Entity를 그대로 응답하지 않는다. 항상 `XxxResponse` DTO로 바꿔서 내보낸다.
+
+## 이름 규칙
+
+| 대상 | 규칙 | 예 |
+|---|---|---|
+| Controller / Service / Repository | `Xxx` + 역할 | `PostController`, `PostService`, `PostRepository` |
+| Entity | 테이블 이름의 단수형 (PascalCase) | `posts` → `Post`, `post_participants` → `PostParticipant` |
+| 요청 DTO | `Xxx` + 동작 + `Request` | `PostCreateRequest`, `PostUpdateRequest` |
+| 응답 DTO | `Xxx` + `Response` | `PostResponse` |
+| DTO 형태 | Java `record` 사용 | |
+
+### 메서드 이름
+
+| 계층 | 조회 | 생성 | 수정 | 삭제 |
+|---|---|---|---|---|
+| Repository (Spring Data 규칙) | `findXxx` | `save` | `save` | `delete` |
+| Service · Controller | `getXxx`, `getXxxList` | `createXxx` | `updateXxx` | `deleteXxx` |
+
+- 조회에 `select`는 쓰지 않는다. (Spring Data JPA가 인식하지 못함)
+- 목록은 `getXxxList`, 하나는 `getXxx`.
+- 프론트 API 함수 이름도 같은 규칙을 쓴다 → 백엔드와 프론트에서 같은 이름으로 짝을 찾을 수 있다.
+
+## API 규칙
+
+- 주소는 `/api/` + 복수형 명사: `GET /api/posts`, `GET /api/posts/{id}`, `POST /api/posts`
+- 에러는 `BusinessException(ErrorCode.XXX)`를 던진다. 응답 모양은 `GlobalExceptionHandler`가 통일한다.
+  ```json
+  { "status": 404, "code": "POST_NOT_FOUND", "message": "게시물을 찾을 수 없습니다." }
+  ```
+- 새 에러 종류는 `ErrorCode`에 한 줄 추가한다.
+
+## DB
+
+- 지금은 `spring.jpa.hibernate.ddl-auto=validate` — 테이블은 직접 만들고, Entity와 맞는지만 검사한다.
+- 테이블 변경은 Flyway(V파일)로 관리할 예정 (기능 1단계 F2).
+
+## Git
+
+- 커밋 메시지: `[YYYY. MM. DD] -작업 구분- ㄴ 내용 ㄴ 내용`
+  - 예: `[2026. 11. 30] -구조 정리- ㄴ 기능별 패키지로 이동 ㄴ PostService 분리`
+- 브랜치 흐름: 작업 브랜치(선택) → `test` → GitHub PR → `main`

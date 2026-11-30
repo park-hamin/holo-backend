@@ -1,4 +1,4 @@
-package com.holo.backend.entity;
+package com.holo.backend.domain.user;
 
 import jakarta.persistence.*;
 import lombok.Getter;

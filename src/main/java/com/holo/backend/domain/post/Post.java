@@ -1,5 +1,7 @@
-package com.holo.backend.entity;
+package com.holo.backend.domain.post;
 
+import com.holo.backend.domain.participation.PostParticipant;
+import com.holo.backend.domain.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -49,5 +51,5 @@ public class Post {
 
     // 이 게시물의 참여 기록들 (post_participants). 참여 인원 = 이 리스트의 크기
     @OneToMany(mappedBy = "post")
-    private List<Participation> participants = new ArrayList<>();
+    private List<PostParticipant> participants = new ArrayList<>();
 }

@@ -1,6 +1,6 @@
-package com.holo.backend.dto;
+package com.holo.backend.domain.post.dto;
 
-import com.holo.backend.entity.Post;
+import com.holo.backend.domain.post.Post;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
