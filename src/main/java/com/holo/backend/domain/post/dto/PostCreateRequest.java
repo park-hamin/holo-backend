@@ -1,4 +1,4 @@
-package com.holo.backend.dto;
+package com.holo.backend.domain.post.dto;
 
 /**
  * PostCreateRequest - 글쓰기(게시물 등록) 요청 본문(JSON)을 담는 DTO.

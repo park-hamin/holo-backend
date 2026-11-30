@@ -1,6 +1,5 @@
-package com.holo.backend.repository;
+package com.holo.backend.domain.post;
 
-import com.holo.backend.entity.Post;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -11,6 +10,7 @@ import java.util.Optional;
 /**
  * PostRepository - 게시물 DB 접근 담당.
  * JpaRepository를 상속하면 기본 CRUD(저장/조회/삭제)가 자동으로 생김.
+ * (조회 메서드 이름은 Spring Data 규칙에 따라 find 로 시작)
  */
 public interface PostRepository extends JpaRepository<Post, Long> {
 

@@ -1,6 +1,5 @@
-package com.holo.backend.repository;
+package com.holo.backend.domain.user;
 
-import com.holo.backend.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
