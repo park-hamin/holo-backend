@@ -79,8 +79,17 @@ com.holo.backend
 
 ## DB
 
-- 지금은 `spring.jpa.hibernate.ddl-auto=validate` — 테이블은 직접 만들고, Entity와 맞는지만 검사한다.
-- 테이블 변경은 Flyway(V파일)로 관리할 예정 (기능 1단계 F2).
+- 테이블은 **Flyway**가 만든다. 서버가 켜질 때 아직 실행 안 된 V파일을 순서대로 실행하고, 기록을 `flyway_schema_history`에 남긴다.
+  - `src/main/resources/db/migration/` — 테이블 변경 (`V1__init.sql`, `V2__...sql` …). 모든 환경에서 실행
+  - `src/main/resources/db/dev/` — 개발용 테스트 데이터 (`V1_1__dev_sample_data.sql`). **내 PC에서만** 실행
+- **한 번 실행된 V파일은 고치지 않는다.** 바꿀 게 있으면 다음 번호의 새 V파일을 만든다. (고치면 Flyway가 내용이 바뀐 걸 알아채고 서버가 켜지지 않는다)
+- `spring.jpa.hibernate.ddl-auto=validate` — JPA는 테이블을 만들지 않고, Entity가 테이블과 맞는지만 검사한다. 테이블을 바꾸는 V파일과 Entity 수정은 같은 커밋에 넣는다.
+- 새 PC에서 처음 실행할 때: 빈 `holo` 데이터베이스만 만들고(`CREATE DATABASE holo;`) 서버를 켜면 된다.
+  `application-local.properties`에는 아래 두 줄을 둔다.
+  ```properties
+  spring.datasource.password=본인_비밀번호
+  spring.flyway.locations=classpath:db/migration,classpath:db/dev
+  ```
 
 ## Git
 
