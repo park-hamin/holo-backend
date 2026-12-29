@@ -10,14 +10,15 @@ import java.time.OffsetDateTime;
 /**
  * PostResponse - 프론트에 내려줄 게시물 응답 형태 (DTO).
  * Entity를 그대로 내보내지 않고, 프론트가 쓰는 모양으로 변환해서 보낸다.
- * DB 구조가 v2로 바뀌었지만 프론트가 받는 모양은 v1과 같다.
  * 일반글이면 모집 관련 값(status, price, participants, location)은 null이다.
  * (record: 값만 담는 간단한 자바 문법. 자동으로 getter 등을 만들어줌)
  */
 public record PostResponse(
         String id,
         String title,
-        String category,
+        String category,     // 하위 메뉴 이름 (식재료 소분)
+        String boardCode,    // 메뉴 코드 (SHARE) → 화면에서 색을 정할 때 쓴다
+        String categoryIcon, // 하위 메뉴 아이콘 이름 (Salad)
         String status,
         String price,
         String participants, // "2/4" 형태 (모집글일 때만)
@@ -34,6 +35,8 @@ public record PostResponse(
                 String.valueOf(p.getId()),
                 p.getTitle(),
                 p.getCategory().getName(),
+                p.getCategory().getBoard().getCode(),
+                p.getCategory().getIcon(),
                 r == null ? null : statusText(r, joined),
                 r == null ? null : priceText(r.getPrice()),
                 r == null ? null : joined + "/" + r.getCapacity(),

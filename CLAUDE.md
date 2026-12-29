@@ -28,7 +28,7 @@ com.holo.backend
  │  │  ├ PostRecruitment.java (Entity — 모집글 전용, 글과 1:1)
  │  │  └ dto/                 (요청·응답 클래스)
  │  ├ participation/          PostParticipant, PostParticipantRepository
- │  ├ board/                  Board(메뉴), Category(하위 메뉴), CategoryRepository
+ │  ├ board/                  Board(메뉴), Category(하위 메뉴), BoardController, BoardService, CategoryRepository, dto/
  │  ├ region/                 Region(동네)
  │  └ user/                   User, UserRepository
  └ global/                    ← 여러 기능이 같이 쓰는 것
@@ -74,6 +74,9 @@ com.holo.backend
 ## API 규칙
 
 - 주소는 `/api/` + 복수형 명사: `GET /api/posts`, `GET /api/posts/{id}`, `POST /api/posts`
+- 목록은 20개씩 보낸다. 응답의 `nextCursor`를 다음 요청의 `cursor`로 보내면 이어서 받고, `null`이면 마지막이다.
+  조건: `GET /api/posts?board=SHARE&category=FOOD_SPLIT&openOnly=true&keyword=수박&cursor=57` (모두 선택)
+- 메뉴: `GET /api/boards` (전체 메뉴), `GET /api/boards/summary` (하위 메뉴별 글 개수와 대표 글)
 - 에러는 `BusinessException(ErrorCode.XXX)`를 던진다. 응답 모양은 `GlobalExceptionHandler`가 통일한다.
   ```json
   { "status": 404, "code": "POST_NOT_FOUND", "message": "게시물을 찾을 수 없습니다." }
