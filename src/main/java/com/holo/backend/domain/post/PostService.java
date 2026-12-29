@@ -6,12 +6,15 @@ import com.holo.backend.domain.board.PostType;
 import com.holo.backend.domain.participation.PostParticipant;
 import com.holo.backend.domain.participation.PostParticipantRepository;
 import com.holo.backend.domain.post.dto.PostCreateRequest;
+import com.holo.backend.domain.post.dto.PostListResponse;
 import com.holo.backend.domain.post.dto.PostResponse;
+import com.holo.backend.domain.post.dto.PostSearchRequest;
 import com.holo.backend.domain.user.User;
 import com.holo.backend.domain.user.UserRepository;
 import com.holo.backend.global.exception.BusinessException;
 import com.holo.backend.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,16 +44,39 @@ public class PostService {
     // 나중에 로그인이 붙으면 이 값을 "현재 로그인한 사용자"로 교체하면 된다.
     private static final Long TEMP_AUTHOR_ID = 1L;
 
-    /** 게시물 목록 조회 (최신순) */
-    public List<PostResponse> getPostList() {
-        return postRepository.findAllWithParticipants().stream()
+    // 목록에서 한 번에 보내는 글 수
+    private static final int PAGE_SIZE = 20;
+
+    /** 게시물 목록 조회 (최신순, 20개씩) */
+    public PostListResponse getPostList(PostSearchRequest req) {
+        // 21개를 찾아본다. 21개가 나오면 "다음 글이 더 있다"는 뜻이고, 화면에는 20개만 보낸다.
+        List<Long> ids = postRepository.findIdsBySearch(
+                req.cursor() == null ? Long.MAX_VALUE : req.cursor(), // 첫 요청이면 가장 최신 글부터
+                emptyToNull(req.board()),
+                emptyToNull(req.category()),
+                Boolean.TRUE.equals(req.openOnly()),
+                toTitlePattern(req.keyword()),
+                Limit.of(PAGE_SIZE + 1));
+
+        if (ids.isEmpty()) {
+            return new PostListResponse(List.of(), null);
+        }
+
+        boolean hasNext = ids.size() > PAGE_SIZE;
+        List<Long> pageIds = hasNext ? ids.subList(0, PAGE_SIZE) : ids;
+
+        List<PostResponse> items = postRepository.findAllWithDetailsByIds(pageIds).stream()
                 .map(PostResponse::from) // 각 Post → PostResponse 로 변환
                 .toList();
+
+        // 이번에 보낸 마지막 글의 번호 → 다음 요청은 이 번호보다 오래된 글부터
+        Long nextCursor = hasNext ? pageIds.get(pageIds.size() - 1) : null;
+        return new PostListResponse(items, nextCursor);
     }
 
     /** 게시물 하나 조회 (상세 페이지) */
     public PostResponse getPost(Long id) {
-        Post post = postRepository.findByIdWithParticipants(id)
+        Post post = postRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.POST_NOT_FOUND, "게시물을 찾을 수 없습니다. id=" + id));
         return PostResponse.from(post);
@@ -121,6 +147,17 @@ public class PostService {
 
         String note = "(금액: " + price.trim() + ")";
         post.setContent(post.getContent() == null ? note : post.getContent() + "\n\n" + note);
+    }
+
+    /**
+     * 검색어 → SQL LIKE 모양. "수박" → "%수박%"
+     * %와 _는 LIKE에서 "아무 글자"라는 뜻이라, 사용자가 입력한 것은 앞에 !를 붙여 글자 그대로 찾게 한다.
+     */
+    private static String toTitlePattern(String keyword) {
+        if (emptyToNull(keyword) == null) return null;
+        String escaped = keyword.trim().toLowerCase()
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     /** 빈 문자열("")이나 공백만 있으면 null 로 바꿔준다 (선택 입력값 정리용) */
