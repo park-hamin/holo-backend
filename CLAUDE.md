@@ -24,9 +24,12 @@ com.holo.backend
  │  │  ├ PostController.java  (HTTP 요청 받기)
  │  │  ├ PostService.java     (업무 로직)
  │  │  ├ PostRepository.java  (DB 접근)
- │  │  ├ Post.java            (Entity)
+ │  │  ├ Post.java            (Entity — 모든 글 공통)
+ │  │  ├ PostRecruitment.java (Entity — 모집글 전용, 글과 1:1)
  │  │  └ dto/                 (요청·응답 클래스)
  │  ├ participation/          PostParticipant, PostParticipantRepository
+ │  ├ board/                  Board(메뉴), Category(하위 메뉴), CategoryRepository
+ │  ├ region/                 Region(동네)
  │  └ user/                   User, UserRepository
  └ global/                    ← 여러 기능이 같이 쓰는 것
     ├ exception/              ErrorCode, BusinessException, ErrorResponse, GlobalExceptionHandler

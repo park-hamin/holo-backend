@@ -1,6 +1,8 @@
 package com.holo.backend.domain.post.dto;
 
 import com.holo.backend.domain.post.Post;
+import com.holo.backend.domain.post.PostRecruitment;
+import com.holo.backend.domain.post.RecruitStatus;
 
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -8,6 +10,8 @@ import java.time.OffsetDateTime;
 /**
  * PostResponse - 프론트에 내려줄 게시물 응답 형태 (DTO).
  * Entity를 그대로 내보내지 않고, 프론트가 쓰는 모양으로 변환해서 보낸다.
+ * DB 구조가 v2로 바뀌었지만 프론트가 받는 모양은 v1과 같다.
+ * 일반글이면 모집 관련 값(status, price, participants, location)은 null이다.
  * (record: 값만 담는 간단한 자바 문법. 자동으로 getter 등을 만들어줌)
  */
 public record PostResponse(
@@ -16,28 +20,47 @@ public record PostResponse(
         String category,
         String status,
         String price,
-        String participants, // "2/4" 형태 (정원이 있을 때만)
+        String participants, // "2/4" 형태 (모집글일 때만)
         String location,
         String content,
         String timestamp
 ) {
     /** Post Entity → PostResponse 로 변환 */
     public static PostResponse from(Post p) {
-        String participants = (p.getCapacity() != null)
-                ? p.getParticipants().size() + "/" + p.getCapacity()
-                : null;
+        PostRecruitment r = p.getRecruitment(); // 일반글이면 null
+        long joined = p.countJoined();
 
         return new PostResponse(
                 String.valueOf(p.getId()),
                 p.getTitle(),
-                p.getCategory(),
-                p.getStatus(),
-                p.getPrice(),
-                participants,
-                p.getLocation(),
+                p.getCategory().getName(),
+                r == null ? null : statusText(r, joined),
+                r == null ? null : priceText(r.getPrice()),
+                r == null ? null : joined + "/" + r.getCapacity(),
+                r == null ? null : r.getLocation(),
                 p.getContent(),
                 timeAgo(p.getCreatedAt())
         );
+    }
+
+    /**
+     * 모집 상태 코드 → 화면 글자.
+     * "마감임박"은 DB에 저장하지 않고 여기서 계산한다: 한 자리만 남았거나, 만날 시간이 24시간 이내일 때.
+     * 정원이 2명인 글은 올리자마자 한 자리만 남으므로, 자리 기준은 3명 이상일 때만 쓴다.
+     */
+    private static String statusText(PostRecruitment r, long joined) {
+        if (r.getStatus() == RecruitStatus.CLOSED) return "모집 완료";
+
+        boolean oneSeatLeft = r.getCapacity() >= 3 && r.getCapacity() - joined <= 1;
+        boolean meetingSoon = r.getMeetAt() != null
+                && r.getMeetAt().isBefore(OffsetDateTime.now().plusHours(24));
+        return (oneSeatLeft || meetingSoon) ? "마감임박" : "모집중";
+    }
+
+    /** 5000 → "5,000원", 0 → "무료", 금액 없음 → null */
+    private static String priceText(Integer price) {
+        if (price == null) return null;
+        return price == 0 ? "무료" : String.format("%,d원", price);
     }
 
     /** 작성 시각을 "방금 전 / N분 전 / N시간 전 / N일 전" 으로 변환 */

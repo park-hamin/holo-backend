@@ -1,10 +1,10 @@
 package com.holo.backend.domain.user;
 
+import com.holo.backend.domain.region.Region;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 /**
@@ -26,14 +26,20 @@ public class User {
 
     private String nickname;
 
-    private String region;
+    // 내 동네: users.region_id → regions.id (등록 안 된 동네면 null)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "region_id")
+    private Region region;
 
     @Column(name = "is_verified")
     private Boolean isVerified;
 
-    @Column(name = "trust_temperature")
-    private BigDecimal trustTemperature;
+    @Enumerated(EnumType.STRING)
+    private UserRole role = UserRole.USER;
 
     @Column(name = "created_at")
     private OffsetDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private OffsetDateTime updatedAt;
 }
