@@ -32,6 +32,15 @@ public class Category {
     @Column(name = "post_type")
     private PostType postType;
 
+    // 글쓰기 폼 모양: 화면은 이 두 값을 보고 금액·인원 칸을 그린다
+    @Enumerated(EnumType.STRING)
+    @Column(name = "price_mode")
+    private PriceMode priceMode;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "people_mode")
+    private PeopleMode peopleMode;
+
     @Column(name = "sort_order")
     private Integer sortOrder;
 

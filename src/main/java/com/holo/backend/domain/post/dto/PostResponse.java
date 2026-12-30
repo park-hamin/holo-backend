@@ -2,6 +2,7 @@ package com.holo.backend.domain.post.dto;
 
 import com.holo.backend.domain.post.Post;
 import com.holo.backend.domain.post.PostRecruitment;
+import com.holo.backend.domain.post.PriceOption;
 import com.holo.backend.domain.post.RecruitStatus;
 
 import java.time.Duration;
@@ -10,7 +11,7 @@ import java.time.OffsetDateTime;
 /**
  * PostResponse - 프론트에 내려줄 게시물 응답 형태 (DTO).
  * Entity를 그대로 내보내지 않고, 프론트가 쓰는 모양으로 변환해서 보낸다.
- * 일반글이면 모집 관련 값(status, price, participants, location)은 null이다.
+ * 일반글이면 모집 관련 값은 null이다.
  * (record: 값만 담는 간단한 자바 문법. 자동으로 getter 등을 만들어줌)
  */
 public record PostResponse(
@@ -20,9 +21,12 @@ public record PostResponse(
         String boardCode,    // 메뉴 코드 (SHARE) → 화면에서 색을 정할 때 쓴다
         String categoryIcon, // 하위 메뉴 아이콘 이름 (Salad)
         String status,
-        String price,
+        PriceOption priceOption,    // 나누는 방식. 없으면 null
+        Integer originalPrice,      // 원가 (전체 금액)
+        Integer pricePerPerson,     // 정원이 찼을 때 1인 금액 (0 = 무료)
         String participants, // "2/4" 형태 (모집글일 때만)
         String location,
+        OffsetDateTime meetAt,      // 만날 시간
         String content,
         String timestamp
 ) {
@@ -38,9 +42,12 @@ public record PostResponse(
                 p.getCategory().getBoard().getCode(),
                 p.getCategory().getIcon(),
                 r == null ? null : statusText(r, joined),
-                r == null ? null : priceText(r.getPrice()),
+                r == null ? null : r.getPriceOption(),
+                r == null ? null : r.getTotalPrice(),
+                r == null ? null : r.getPricePerPerson(),
                 r == null ? null : joined + "/" + r.getCapacity(),
                 r == null ? null : r.getLocation(),
+                r == null ? null : r.getMeetAt(),
                 p.getContent(),
                 timeAgo(p.getCreatedAt())
         );
@@ -58,12 +65,6 @@ public record PostResponse(
         boolean meetingSoon = r.getMeetAt() != null
                 && r.getMeetAt().isBefore(OffsetDateTime.now().plusHours(24));
         return (oneSeatLeft || meetingSoon) ? "마감임박" : "모집중";
-    }
-
-    /** 5000 → "5,000원", 0 → "무료", 금액 없음 → null */
-    private static String priceText(Integer price) {
-        if (price == null) return null;
-        return price == 0 ? "무료" : String.format("%,d원", price);
     }
 
     /** 작성 시각을 "방금 전 / N분 전 / N시간 전 / N일 전" 으로 변환 */

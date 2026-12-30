@@ -52,6 +52,9 @@ public class PostRecruitment {
     @Column(name = "price_type")
     private PriceType priceType = PriceType.PER_PERSON;
 
+    @Column(name = "original_price")
+    private Integer originalPrice; // 원가(전체 금액). 공평하게 나누는 글(TOTAL)은 price가 곧 원가라서 null
+
     @Column(name = "adult_only")
     private Boolean adultOnly = false;
 
@@ -66,4 +69,47 @@ public class PostRecruitment {
 
     @Column(name = "meet_at")
     private OffsetDateTime meetAt;
+
+    /**
+     * 나누는 방식(PriceOption)을 DB의 세 칸(price_type, price, original_price)으로 바꿔 담는다.
+     * 금액이 없는 글(option = null)은 세 칸을 기본값 그대로 둔다.
+     */
+    public void applyPrice(PriceOption option, Integer originalPrice, Integer pricePerPerson) {
+        if (option == null) return;
+        switch (option) {
+            case EVEN -> {
+                this.priceType = PriceType.TOTAL;
+                this.price = originalPrice; // 전체 금액이 곧 원가라서 original_price는 비워 둔다
+            }
+            case AUTHOR_MORE -> {
+                this.priceType = PriceType.PER_PERSON;
+                this.price = pricePerPerson;
+                this.originalPrice = originalPrice;
+            }
+            case FREE -> {
+                this.priceType = PriceType.PER_PERSON;
+                this.price = 0;
+                this.originalPrice = originalPrice;
+            }
+        }
+    }
+
+    /** DB의 세 칸 → 나누는 방식. 금액이 없거나, 원가 없이 1인 금액만 있는 예전 글이면 null */
+    public PriceOption getPriceOption() {
+        if (price == null) return null;
+        if (priceType == PriceType.TOTAL) return PriceOption.EVEN;
+        if (price == 0) return PriceOption.FREE;
+        return originalPrice == null ? null : PriceOption.AUTHOR_MORE;
+    }
+
+    /** 원가. 어느 칸에 저장했는지 신경 쓰지 않고 꺼내 쓰게 한다. */
+    public Integer getTotalPrice() {
+        return priceType == PriceType.TOTAL ? price : originalPrice;
+    }
+
+    /** 정원이 다 찼을 때 이웃 한 명이 내는 금액. 나누어떨어지지 않고 남는 몇 원은 글쓴이가 낸다. */
+    public Integer getPricePerPerson() {
+        if (price == null) return null;
+        return priceType == PriceType.TOTAL ? price / capacity : price;
+    }
 }
