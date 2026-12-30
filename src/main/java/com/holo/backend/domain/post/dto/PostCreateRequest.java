@@ -14,6 +14,7 @@ public record PostCreateRequest(
         String categoryCode, // 하위 메뉴 코드 (FOOD_SPLIT)
         String title,
         String content,
+        String icon,         // 대표 도트 아이콘 코드 (WATERMELON). 고르지 않으면 null
 
         // 모집글
         Integer capacity,         // 모집 인원 (글쓴이 포함)

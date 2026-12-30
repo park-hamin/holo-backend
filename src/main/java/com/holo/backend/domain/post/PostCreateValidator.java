@@ -31,7 +31,7 @@ final class PostCreateValidator {
     }
 
     static void validate(PostCreateRequest req, Category category, OffsetDateTime now) {
-        checkText(req);
+        checkCommon(req);
 
         if (category.getPostType() == PostType.GENERAL) {
             check(hasNoRecruitValue(req), "categoryCode", "이 메뉴에는 모집 정보를 넣을 수 없어요");
@@ -42,13 +42,15 @@ final class PostCreateValidator {
         checkMeetAt(req.meetAt(), now);
     }
 
-    private static void checkText(PostCreateRequest req) {
+    /** 모든 글에 공통인 값 */
+    private static void checkCommon(PostCreateRequest req) {
         check(req.title() != null && !req.title().isBlank(), "title", "제목을 적어 주세요");
         check(req.title().trim().length() <= TITLE_MAX, "title", "제목은 " + TITLE_MAX + "자까지 쓸 수 있어요");
         check(req.content() == null || req.content().trim().length() <= CONTENT_MAX,
                 "content", "내용은 " + String.format("%,d", CONTENT_MAX) + "자까지 쓸 수 있어요");
         check(req.location() == null || req.location().trim().length() <= LOCATION_MAX,
                 "location", "만날 곳은 " + LOCATION_MAX + "자까지 쓸 수 있어요");
+        check(req.icon() == null || PostIcon.exists(req.icon()), "icon", "없는 아이콘이에요. 다시 골라 주세요");
     }
 
     private static void checkCapacity(PostCreateRequest req, PeopleMode mode) {

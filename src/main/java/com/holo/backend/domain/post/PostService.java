@@ -108,6 +108,7 @@ public class PostService {
         post.setRegion(author.getRegion()); // 글의 동네 = 글을 쓸 때의 작성자 동네
         post.setTitle(req.title().trim());
         post.setContent(emptyToNull(req.content()));
+        post.setIcon(req.icon()); // null이면 화면이 하위 메뉴의 기본 아이콘을 보여준다
         post.setCreatedAt(now);
         post.setUpdatedAt(now);
 

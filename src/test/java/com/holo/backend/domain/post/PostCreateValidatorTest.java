@@ -109,6 +109,16 @@ class PostCreateValidatorTest {
         assertError(general, titled("가".repeat(61)), "title", "제목은 60자까지 쓸 수 있어요");
     }
 
+    @Test
+    @DisplayName("아이콘: 고르지 않아도 되고, 목록에 없는 코드는 거절")
+    void icon() {
+        assertOk(general, withIcon(null));
+        assertOk(general, withIcon("WATERMELON"));
+        for (String wrong : new String[]{"NOPE", "watermelon", "", " WATERMELON"}) {
+            assertError(general, withIcon(wrong), "icon", "없는 아이콘이에요. 다시 골라 주세요");
+        }
+    }
+
     // ----- 도우미 -----
 
     private static Category category(PostType postType, PriceMode priceMode, PeopleMode peopleMode) {
@@ -121,11 +131,15 @@ class PostCreateValidatorTest {
 
     private static PostCreateRequest req(Integer capacity, PriceOption option, Integer original, Integer perPerson,
                                          OffsetDateTime meetAt) {
-        return new PostCreateRequest("CODE", "제목", null, capacity, option, original, perPerson, null, meetAt);
+        return new PostCreateRequest("CODE", "제목", null, null, capacity, option, original, perPerson, null, meetAt);
     }
 
     private static PostCreateRequest titled(String title) {
-        return new PostCreateRequest("CODE", title, null, null, null, null, null, null, null);
+        return new PostCreateRequest("CODE", title, null, null, null, null, null, null, null, null);
+    }
+
+    private static PostCreateRequest withIcon(String icon) {
+        return new PostCreateRequest("CODE", "제목", null, icon, null, null, null, null, null, null);
     }
 
     private static void assertOk(Category category, PostCreateRequest req) {
