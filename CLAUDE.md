@@ -24,11 +24,12 @@ com.holo.backend
  │  │  ├ PostController.java  (HTTP 요청 받기)
  │  │  ├ PostService.java     (업무 로직)
  │  │  ├ PostRepository.java  (DB 접근)
+ │  │  ├ PostCreateValidator.java (글쓰기 값 검사)
  │  │  ├ Post.java            (Entity — 모든 글 공통)
  │  │  ├ PostRecruitment.java (Entity — 모집글 전용, 글과 1:1)
  │  │  └ dto/                 (요청·응답 클래스)
  │  ├ participation/          PostParticipant, PostParticipantRepository
- │  ├ board/                  Board(메뉴), Category(하위 메뉴), BoardController, BoardService, CategoryRepository, dto/
+ │  ├ board/                  Board(메뉴), Category(하위 메뉴), PriceMode·PeopleMode(글쓰기 방식), BoardController, BoardService, CategoryRepository, dto/
  │  ├ region/                 Region(동네)
  │  └ user/                   User, UserRepository
  └ global/                    ← 여러 기능이 같이 쓰는 것
@@ -82,6 +83,18 @@ com.holo.backend
   { "status": 404, "code": "POST_NOT_FOUND", "message": "게시물을 찾을 수 없습니다." }
   ```
 - 새 에러 종류는 `ErrorCode`에 한 줄 추가한다.
+- 입력값이 틀렸으면 **어느 칸(`field`)인지도** 보낸다. `field`는 요청의 값 이름과 같게 쓴다. 화면이 그 칸 아래에 `message`를 보여준다.
+  ```json
+  { "status": 400, "code": "INVALID_INPUT", "message": "나를 포함해 2명 이상이어야 해요", "field": "capacity" }
+  ```
+- 잘못된 값을 조용히 고쳐서 저장하지 않고 거절한다. 화면에서 검사하더라도 서버에서 꼭 다시 검사한다.
+- 금액·날짜는 숫자와 시각 그대로 보낸다. "5,000원" 같은 문구는 화면이 만든다.
+
+### 글쓰기 (`POST /api/posts`)
+
+- 하위 메뉴마다 받는 값이 다르다. `categories.price_mode`, `people_mode`가 정하고 `PostCreateValidator`가 검사한다.
+- 메뉴 이름이나 코드로 `if`를 나누지 않는다. 하위 메뉴를 추가할 때는 V파일에서 두 값을 정하기만 하면 된다.
+- 제한 숫자나 문구를 바꾸면 프론트 `features/post/model/writeForm.ts`도 같이 바꾼다.
 
 ## DB
 

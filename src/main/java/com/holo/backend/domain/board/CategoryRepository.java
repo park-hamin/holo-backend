@@ -65,9 +65,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
             """)
     List<CategorySummary> findSummaries(@Param("since") OffsetDateTime since);
 
-    /**
-     * 화면 이름("식재료 소분")으로 사용 중인 하위 메뉴를 찾는다.
-     * 지금은 프론트가 이름을 보내기 때문에 이름으로 찾는다. F4에서 코드(FOOD_SPLIT)로 바꾼다.
-     */
-    Optional<Category> findByNameAndIsActiveTrue(String name);
+    /** 코드(FOOD_SPLIT)로 사용 중인 하위 메뉴를 찾는다. */
+    Optional<Category> findByCodeAndIsActiveTrue(String code);
 }

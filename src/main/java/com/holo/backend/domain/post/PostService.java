@@ -2,7 +2,9 @@ package com.holo.backend.domain.post;
 
 import com.holo.backend.domain.board.Category;
 import com.holo.backend.domain.board.CategoryRepository;
+import com.holo.backend.domain.board.PeopleMode;
 import com.holo.backend.domain.board.PostType;
+import com.holo.backend.domain.board.PriceMode;
 import com.holo.backend.domain.participation.PostParticipant;
 import com.holo.backend.domain.participation.PostParticipantRepository;
 import com.holo.backend.domain.post.dto.PostCreateRequest;
@@ -91,19 +93,20 @@ public class PostService {
                         ErrorCode.USER_NOT_FOUND,
                         "작성자(임시 유저 id=" + TEMP_AUTHOR_ID + ")를 찾을 수 없습니다."));
 
-        // 프론트가 보낸 이름("식재료 소분")으로 하위 메뉴를 찾는다.
-        Category category = categoryRepository.findByNameAndIsActiveTrue(req.category())
+        // 화면이 보낸 코드(FOOD_SPLIT)로 하위 메뉴를 찾는다.
+        Category category = categoryRepository.findByCodeAndIsActiveTrue(req.categoryCode())
                 .orElseThrow(() -> new BusinessException(
-                        ErrorCode.CATEGORY_NOT_FOUND, "존재하지 않는 메뉴입니다: " + req.category()));
+                        ErrorCode.CATEGORY_NOT_FOUND, "categoryCode", "메뉴를 골라 주세요"));
 
         OffsetDateTime now = OffsetDateTime.now();
+        PostCreateValidator.validate(req, category, now); // 틀린 값이 있으면 여기서 멈춘다 (아무것도 저장 안 됨)
 
         // 모든 글에 공통으로 들어가는 정보
         Post post = new Post();
         post.setAuthor(author);
         post.setCategory(category);
         post.setRegion(author.getRegion()); // 글의 동네 = 글을 쓸 때의 작성자 동네
-        post.setTitle(req.title());
+        post.setTitle(req.title().trim());
         post.setContent(emptyToNull(req.content()));
         post.setCreatedAt(now);
         post.setUpdatedAt(now);
@@ -113,8 +116,7 @@ public class PostService {
             return PostResponse.from(postRepository.save(post));
         }
 
-        post.attachRecruitment(createRecruitment(req));
-        keepUnreadablePrice(post, req.price());
+        post.attachRecruitment(createRecruitment(req, category));
         Post saved = postRepository.save(post); // cascade 덕분에 모집 정보도 함께 저장된다
 
         // 정원에는 작성자도 포함되므로 첫 참여자로 등록 → 목록에서 "1/N" 로 시작한다.
@@ -129,24 +131,16 @@ public class PostService {
     }
 
     /** 요청 값으로 모집 정보를 만든다. (상태·최소 인원·참여 방식은 PostRecruitment의 기본값을 쓴다) */
-    private static PostRecruitment createRecruitment(PostCreateRequest req) {
+    private static PostRecruitment createRecruitment(PostCreateRequest req, Category category) {
         PostRecruitment recruitment = new PostRecruitment();
-        // 혼자서는 모집이 아니므로 최소 2명. 비워 두면 2명으로 본다.
-        recruitment.setCapacity(req.capacity() == null ? 2 : Math.max(2, req.capacity()));
-        recruitment.setPrice(PriceText.parse(req.price()));
+        // 도와줄 1명만 구하는 메뉴는 인원을 받지 않고 글쓴이까지 2명으로 정한다
+        recruitment.setCapacity(category.getPeopleMode() == PeopleMode.HELPER ? 2 : req.capacity());
+        // 무료 나눔 메뉴는 고르지 않아도 항상 무료
+        PriceOption option = category.getPriceMode() == PriceMode.FREE ? PriceOption.FREE : req.priceOption();
+        recruitment.applyPrice(option, req.originalPrice(), req.pricePerPerson());
         recruitment.setLocation(emptyToNull(req.location()));
+        recruitment.setMeetAt(req.meetAt());
         return recruitment;
-    }
-
-    /**
-     * 숫자로 바꿀 수 없는 금액("1만원")은 버리지 않고 본문 끝에 남긴다.
-     * 글쓰기 창이 응답을 기다리지 않고 입력값을 지우기 때문에, 여기서 거절하면 쓴 글이 사라진다.
-     */
-    private static void keepUnreadablePrice(Post post, String price) {
-        if (emptyToNull(price) == null || post.getRecruitment().getPrice() != null) return;
-
-        String note = "(금액: " + price.trim() + ")";
-        post.setContent(post.getContent() == null ? note : post.getContent() + "\n\n" + note);
     }
 
     /**
@@ -160,8 +154,8 @@ public class PostService {
         return "%" + escaped + "%";
     }
 
-    /** 빈 문자열("")이나 공백만 있으면 null 로 바꿔준다 (선택 입력값 정리용) */
+    /** 빈 문자열("")이나 공백만 있으면 null 로 바꿔준다 (선택 입력값 정리용). 앞뒤 공백도 뗀다 */
     private static String emptyToNull(String value) {
-        return (value == null || value.isBlank()) ? null : value;
+        return (value == null || value.isBlank()) ? null : value.trim();
     }
 }
