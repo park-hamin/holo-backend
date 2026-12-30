@@ -20,7 +20,6 @@ public record PostResponse(
         String category,     // 하위 메뉴 이름 (식재료 소분)
         String boardCode,    // 메뉴 코드 (SHARE) → 화면에서 색을 정할 때 쓴다
         String categoryCode, // 하위 메뉴 코드 (FOOD_SPLIT) → 화면에서 기본 도트 아이콘을 정할 때 쓴다
-        String categoryIcon, // 하위 메뉴 아이콘 이름 (Salad)
         String icon,         // 글쓴이가 고른 도트 아이콘 코드 (WATERMELON). 고르지 않았으면 null
         String status,
         PriceOption priceOption,    // 나누는 방식. 없으면 null
@@ -43,7 +42,6 @@ public record PostResponse(
                 p.getCategory().getName(),
                 p.getCategory().getBoard().getCode(),
                 p.getCategory().getCode(),
-                p.getCategory().getIcon(),
                 p.getIcon(),
                 r == null ? null : statusText(r, joined),
                 r == null ? null : r.getPriceOption(),
